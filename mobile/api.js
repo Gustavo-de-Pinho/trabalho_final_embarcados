@@ -1,4 +1,10 @@
-const API_URL = "http://192.168.1.100:3000";
+import { Platform } from "react-native";
+
+const porta = 8000;
+const host = Platform.OS === "android" ? "10.0.2.2" : "127.0.0.1";
+const API_URL = (
+  process.env.EXPO_PUBLIC_API_URL?.trim() || `http://${host}:${porta}`
+).replace(/\/+$/, "");
 
 export async function buscarLimite() {
   const resposta = await fetch(`${API_URL}/controle`);

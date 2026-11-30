@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# FastAPI
+/backend/.venv/
+/backend/*.sqlite3*
+__pycache__/

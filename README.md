@@ -46,6 +46,16 @@ Abra no celular o endereço `http://IP_DO_COMPUTADOR:8081` ou escaneie o QR code
 
 Se o celular não conectar, confira o IP e se o firewall do computador permite que o celular acesse as portas TCP `8081` do Expo e `8000` da API na rede local.
 
+### Demonstração com Arduino no Windows
+
+Conecte a placa por USB, feche o Monitor Serial e conecte computador e celular à mesma rede Wi-Fi. Em um PowerShell na raiz do projeto, rode:
+
+```powershell
+.\backend\.venv\Scripts\python.exe .\rodar_app.py --lan 192.168.15.15 --serial COM3
+```
+
+Use o IPv4 do Wi-Fi mostrado por `ipconfig` e a porta mostrada por `.\backend\.venv\Scripts\python.exe -m serial.tools.list_ports`. O comando inicia a API, o Expo e a ponte serial. Aguarde a primeira linha `Leitura ...`, abra o endereço mostrado no terminal ou escaneie o QR com o Expo Go. Encerre os três serviços com `Ctrl+C` nesse mesmo PowerShell.
+
 ## Testar sem Arduino
 
 1. Abra o app, escolha `400` e toque em **Salvar limite**.
@@ -66,16 +76,25 @@ Se iniciou com `--lan`, use o endereço da API que aparece no terminal no lugar 
 
 ## Arduino Uno
 
-O [firmware do Uno com ESP8266](arduino/codigo_arduino.ino) lê o fotosensor, controla o LED e o buzzer e conecta ao Wi‑Fi. A integração direta com a API ainda está pendente. Para sincronizar o limite e publicar as leituras, o firmware precisa chamar `GET /controle` e `POST /logging` pelo ESP8266.
+O [firmware do Uno com ESP8266](arduino/codigo_arduino.ino) lê o fotosensor no `A0`, controla o LED e o buzzer e tenta conectar ao Wi‑Fi. A comunicação com o app usa a ponte USB no computador. A ponte publica as leituras na API e envia à placa o limite salvo no app quando ele difere do limite que a placa informa. Grave a versão atual do firmware principal para aplicar o limite do app ao LED e ao buzzer.
 
-Para testar o fotosensor por USB, use o [sketch de exemplo](arduino/leitura_luminosidade/leitura_luminosidade.ino), que lê o pino `A0` e envia um número de `0` a `1023` por linha a `9600` baud. Confira o pino do circuito antes de gravar o sketch. Com a API rodando, feche o Monitor Serial e execute:
+Com a API rodando, feche o Monitor Serial e inicie a ponte. No Linux ou macOS, use a porta serial encontrada no primeiro comando.
 
 ```bash
 backend/.venv/bin/python -m serial.tools.list_ports
 backend/.venv/bin/python backend/arduino_serial.py /dev/ttyACM0
 ```
 
-Substitua `/dev/ttyACM0` pela porta encontrada. Em modo `--lan`, acrescente `--api http://IP_DO_COMPUTADOR:8000` ao comando da ponte serial. Se o número bruto subir quando escurece, acrescente `--inverter` para que o valor enviado à API cresça com a iluminação.
+No Windows, use o PowerShell. Substitua `COM3` pela porta encontrada e `192.168.1.10` pelo IPv4 usado ao iniciar a API com `--lan`.
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m serial.tools.list_ports
+.\backend\.venv\Scripts\python.exe .\backend\arduino_serial.py COM3 --api http://192.168.1.10:8000
+```
+
+Em modo local, a ponte usa `http://127.0.0.1:8000` por padrão. Em modo `--lan`, indique o endereço da API com `--api`. Se o número bruto subir quando escurece, acrescente `--inverter` para que o valor enviado à API cresça com a iluminação. Com essa opção, confira também a polaridade da leitura usada pelo alarme físico para que os dois alarmes concordem.
+
+A ponte aceita também o [sketch de teste por USB](arduino/leitura_luminosidade/leitura_luminosidade.ino), que lê o `A0` e transmite um número de `0` a `1023` por linha a `9600` baud. Para sincronizar o limite com o alarme físico, use o firmware principal atualizado.
 
 ## Rotas da API
 

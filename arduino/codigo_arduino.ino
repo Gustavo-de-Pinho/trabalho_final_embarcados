@@ -32,11 +32,44 @@ void setup() {
 }
 
 void loop() {
+  receberLimiteSerial();
   lerSensor();
   controlarAlarme();
   exibirDados();
 
   delay(500);
+}
+
+void receberLimiteSerial() {
+  const char prefixo[] = "LIMITE:";
+  const size_t tamanhoPrefixo = sizeof(prefixo) - 1;
+  const size_t maxDigitos = 4;
+  static char comando[sizeof(prefixo) + maxDigitos];
+  static size_t tamanho = 0;
+  static bool descartando = false;
+
+  while (Serial.available() > 0) {
+    char recebido = Serial.read();
+    if (recebido == '\n') {
+      comando[tamanho] = '\0';
+      if (!descartando && tamanho > tamanhoPrefixo &&
+          strncmp(comando, prefixo, tamanhoPrefixo) == 0 &&
+          strspn(comando + tamanhoPrefixo, "0123456789") == tamanho - tamanhoPrefixo) {
+        int novoLimite = atoi(comando + tamanhoPrefixo);
+        if (novoLimite <= 1023) {
+          limite = novoLimite;
+        }
+      }
+      tamanho = 0;
+      descartando = false;
+    } else if (!descartando) {
+      if (tamanho < sizeof(comando) - 1) {
+        comando[tamanho++] = recebido;
+      } else {
+        descartando = true;
+      }
+    }
+  }
 }
 
 // Leitura do sensor
